@@ -1,3 +1,5 @@
+# Compare predicted joints against valid reference keypoints.
+
 import numpy as np
 
 
@@ -12,6 +14,7 @@ def valid_reference_mask(
     reference = np.asarray(reference)
     reference_scores = np.asarray(reference_scores)
 
+    # Exclude reference joints that fail the validity criteria.
     valid = (
         np.isfinite(reference).all(axis=1)
         & np.isfinite(reference_scores)
@@ -25,6 +28,7 @@ def valid_reference_mask(
     return valid
 
 
+# Calculate Euclidean pixel distances between corresponding joints.
 def keypoint_distances(predicted, reference):
 
     predicted = np.asarray(predicted)
@@ -53,6 +57,7 @@ def evaluate_keypoints(
         confidence_threshold
     )
 
+    # Initialize unmatched joints as missing rather than assigning zero error.
     distances = np.full(17, np.nan)
 
     if detected:

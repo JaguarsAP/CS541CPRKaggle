@@ -1,3 +1,5 @@
+# Generate figures from saved experiment results for the project report.
+
 import json
 from pathlib import Path
 
@@ -19,6 +21,7 @@ plt.rcParams.update({
 })
 
 
+# Save the current figure using the requested output name.
 def save(name):
 
     plt.tight_layout()

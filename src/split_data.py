@@ -1,3 +1,5 @@
+# Create reproducible grouped and stratified training and validation splits.
+
 
 from pathlib import Path
 import sys
@@ -28,6 +30,7 @@ def main():
     print(f"Reading training data from: {csv_path}")
     train = pd.read_csv(csv_path)
 
+    # Keep recordings from the same take together while balancing class representation.
     splitter = StratifiedGroupKFold(
         n_splits=5,
         shuffle=True,
@@ -42,6 +45,7 @@ def main():
         )
     )
 
+    # Reset row indices before exporting the selected examples.
     train_split = train.iloc[train_idx].reset_index(drop=True)
     val_split = train.iloc[val_idx].reset_index(drop=True)
 

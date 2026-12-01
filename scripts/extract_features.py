@@ -1,3 +1,5 @@
+# Cache frozen ResNet18 embeddings for training and validation clips.
+
 
 import argparse
 import sys
@@ -44,6 +46,7 @@ def extract_features(split, batch_size, num_workers):
         pin_memory=True,
     )
 
+    # Reuse the pretrained image backbone rather than training it for each head.
     model = CPRResNet18(
         pretrained=True,
         freeze_backbone=True,
@@ -54,6 +57,7 @@ def extract_features(split, batch_size, num_workers):
     features = []
     labels = []
 
+    # Disable gradient tracking during feature extraction.
     with torch.inference_mode():
         for batch_idx, (videos, targets) in enumerate(loader):
             videos = videos.to(device, non_blocking=True)
@@ -62,16 +66,19 @@ def extract_features(split, batch_size, num_workers):
             b, t, c, h, w = videos.shape
 
             # Process frames in small chunks to limit GPU memory.
+            # Flatten batch and time so the image backbone can process individual frames.
             flat = videos.reshape(b * t, c, h, w)
 
             frame_features = []
 
+            # Limit the number of frames processed together to reduce memory usage.
             for chunk in flat.split(16):
                 frame_features.append(model.backbone(chunk))
 
             frame_features = torch.cat(frame_features, dim=0)
 
             # Preserve temporal features for each video.
+            # Restore the video and temporal axes before saving embeddings.
             video_features = frame_features.reshape(
                 b, t, 512
             )

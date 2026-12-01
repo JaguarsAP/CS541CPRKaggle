@@ -1,3 +1,5 @@
+# Generate Kaggle predictions from trained RGB classifiers.
+
 import sys
 from pathlib import Path
 
@@ -16,6 +18,7 @@ from src.classifiers import build_classifier
 from cpr_data import data_file, check_submission
 
 
+# Load a trained classifier and compute probabilities from cached features.
 def predict(model_name, features, device):
 
     checkpoint = torch.load(
@@ -39,6 +42,7 @@ def predict(model_name, features, device):
 
     probabilities = []
 
+    # Run prediction without tracking gradients.
     with torch.inference_mode():
 
         for x in loader:
@@ -63,6 +67,7 @@ def predict(model_name, features, device):
     return probabilities
 
 
+# Convert probabilities into submission-format binary labels.
 def save_submission(
     sample,
     probabilities,

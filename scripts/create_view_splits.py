@@ -1,3 +1,5 @@
+# Generate camera-view-specific training and validation CSVs.
+
 from pathlib import Path
 
 import pandas as pd
@@ -22,8 +24,10 @@ print(pd.crosstab(full["class_name"], full["view"]))
 output_dir = ROOT / "data/view_splits"
 output_dir.mkdir(exist_ok=True)
 
+# Create one experiment split per camera view.
 for view in sorted(full["view"].unique()):
 
+    # Exclude the selected view from training and retain that view for validation.
     train_split = train[train["view"] != view].copy()
     val_split = val[val["view"] == view].copy()
 

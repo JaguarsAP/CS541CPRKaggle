@@ -1,3 +1,5 @@
+# Evaluate predicted COCO keypoints against the supplied reference annotations.
+
 import argparse
 import json
 import pickle
@@ -25,6 +27,7 @@ from src.pose import (
 from src.pose_metrics import evaluate_keypoints
 
 
+# Define joint connections for drawing the pose overlay.
 SKELETON = [
     (0, 1), (0, 2),
     (1, 3), (2, 4),
@@ -38,6 +41,7 @@ SKELETON = [
 ]
 
 
+# Draw only joints and connections marked valid.
 def draw_pose(image, points, valid, color):
 
     canvas = image.copy()
@@ -158,6 +162,7 @@ def main(args):
 
         print("Resuming with", len(rows), "frames")
 
+    # Skip frames already recorded by an earlier evaluation run.
     completed = {
         (r["video"], int(r["frame_index"]))
         for r in rows
@@ -210,6 +215,7 @@ def main(args):
             )
 
             torch.cuda.synchronize()
+            # Time pose inference independently of metric calculations.
             inference_start = time.perf_counter()
 
             prediction = model(tensor)[0]
@@ -233,6 +239,7 @@ def main(args):
                 annotation["keypoint_score"][0, index, :17]
             )
 
+            # Compare corresponding joints using the reference validity mask.
             metrics = evaluate_keypoints(
                 predicted,
                 reference,
@@ -280,6 +287,7 @@ def main(args):
                 )
 
         # Save progress after every video.
+        # Save progress after each video using a temporary file.
         temporary_path = csv_path.with_suffix(".tmp")
 
         pd.DataFrame(rows).to_csv(
@@ -297,6 +305,7 @@ def main(args):
 
     df = pd.DataFrame(rows)
 
+    # Aggregate joint counts across frames for dataset-level metrics.
     valid_count = int(df["valid_count"].sum())
     matched_count = int(df["matched_count"].sum())
 
@@ -332,6 +341,7 @@ def main(args):
         )
     }
 
+    # Collect separate accuracy statistics for each anatomical joint.
     joint_rows = []
 
     for name in COCO_KEYPOINT_NAMES:

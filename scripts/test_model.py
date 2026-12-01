@@ -1,3 +1,5 @@
+# Smoke-test model parameter counts and forward-pass output shapes.
+
 
 import sys
 from pathlib import Path
@@ -17,6 +19,7 @@ def main():
 
 
 
+    # Compare total model size with the number of parameters eligible for training.
     total_params = sum(p.numel() for p in model.parameters())
     trainable_params = sum(
         p.numel() for p in model.parameters()
@@ -33,6 +36,7 @@ def main():
 
     with torch.no_grad():
         logits = model(dummy_video)
+        # Convert independent class logits to probabilities.
         probabilities = torch.sigmoid(logits)
 
     print("Input shape:", dummy_video.shape)

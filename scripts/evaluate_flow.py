@@ -1,3 +1,5 @@
+# Evaluate RAFT against reference flow and a zero-motion baseline.
+
 import argparse
 import json
 import pickle
@@ -28,6 +30,7 @@ from src.flow_metrics import (
 from torchvision.utils import flow_to_image
 
 
+# Load an image and convert OpenCV channel ordering for RGB inference.
 def read_rgb(path):
 
     image = cv2.imread(str(path))
@@ -48,6 +51,7 @@ def to_tensor(image, device):
     )
 
 
+# Build a side-by-side visual comparison of frames and flow fields.
 def save_visualization(
     frame1, frame2, predicted, reference, path
 ):
@@ -163,6 +167,7 @@ def main(args):
 
         print("Resuming with", len(rows), "pairs")
 
+    # Track processed video/frame pairs so interrupted runs can resume.
     completed = {
         (r["video"], int(r["pair_index"]))
         for r in rows
@@ -186,6 +191,7 @@ def main(args):
 
         assert len(frames) == annotation["total_frames"], video
 
+        # Adjacent frames define the candidate motion pairs.
         n_pairs = len(frames) - 1
 
         if args.pairs_per_video > 0:
@@ -209,6 +215,7 @@ def main(args):
             frame1 = read_rgb(frames[index])
             frame2 = read_rgb(frames[index + 1])
 
+            # Decode the matching reference displacement field.
             reference = decode_reference_flow(
                 flow_dir / f"flow_x_{index:05d}.jpg",
                 flow_dir / f"flow_y_{index:05d}.jpg"
@@ -219,6 +226,7 @@ def main(args):
 
             torch.cuda.synchronize()
 
+            # Measure model inference separately from metric computation.
             inference_start = time.perf_counter()
 
             predicted = model(x1, x2)
@@ -239,6 +247,7 @@ def main(args):
             assert predicted.shape == reference.shape
             assert np.isfinite(predicted).all()
 
+            # Use a no-motion field as a reconstruction baseline.
             zero_flow = np.zeros_like(reference)
 
             row = {
@@ -290,6 +299,7 @@ def main(args):
                 )
 
         # Checkpoint after every video.
+        # Write intermediate results through a temporary file for safer resumption.
         temporary_path = csv_path.with_suffix(".tmp")
 
         pd.DataFrame(rows).to_csv(
@@ -318,6 +328,7 @@ def main(args):
         "inference_ms"
     ]
 
+    # Aggregate the recorded pair-level measurements.
     summary = {
         "model": args.model,
         "gpu": torch.cuda.get_device_name(0),

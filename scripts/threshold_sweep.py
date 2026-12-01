@@ -1,3 +1,5 @@
+# Export predictions at multiple decision thresholds for Kaggle evaluation.
+
 from pathlib import Path
 
 import numpy as np
@@ -27,6 +29,7 @@ for model in ["temporal_cnn", "ensemble"]:
 
     print(f"\n===== {model.upper()} =====")
 
+    # Evaluate how the cutoff changes the number of predicted errors.
     for threshold in [0.50, 0.35, 0.25, 0.15, 0.10, 0.05]:
 
         preds = (probs >= threshold).astype(int)
@@ -34,6 +37,7 @@ for model in ["temporal_cnn", "ensemble"]:
         submission = sample.copy()
         submission.iloc[:, 1:] = preds
 
+        # Count positive predictions per video.
         counts = preds.sum(axis=1)
 
         filename = (

@@ -1,3 +1,5 @@
+# Inspect the report subset and its available reference annotations.
+
 from pathlib import Path
 import pickle
 

@@ -1,3 +1,5 @@
+# Train and validate RGB classification heads using cached frame embeddings.
+
 import argparse
 import json
 import sys
@@ -18,6 +20,7 @@ from src.classifiers import build_classifier
 
 def train(args):
 
+    # Seed PyTorch and NumPy for reproducible initialization.
     torch.manual_seed(args.seed)
     np.random.seed(args.seed)
 
@@ -28,6 +31,7 @@ def train(args):
     print("Model:", args.model)
     print("Device:", device)
 
+    # Load cached embeddings instead of repeatedly running ResNet18.
     train_data = torch.load(
         ROOT / "features/train_features.pt",
         map_location="cpu"
@@ -68,6 +72,7 @@ def train(args):
 
     pos_weight = negatives / positives.clamp(min=1)
 
+    # Use independent binary targets rather than a mutually exclusive softmax.
     criterion = nn.BCEWithLogitsLoss(
         pos_weight=pos_weight.to(device)
     )
@@ -110,6 +115,7 @@ def train(args):
 
             train_loss += loss.item() * x.size(0)
 
+        # Normalize accumulated sample-weighted loss over the training set.
         train_loss /= len(train_dataset)
 
         # Validation
@@ -141,8 +147,10 @@ def train(args):
         probs = torch.cat(all_probs).numpy()
         labels = torch.cat(all_labels).numpy()
 
+        # Apply the configured probability cutoff independently to each class.
         predictions = (probs >= args.threshold).astype(int)
 
+        # Weight each class equally when evaluating validation performance.
         macro_f1 = f1_score(
             labels,
             predictions,
@@ -165,6 +173,7 @@ def train(args):
             flush=True
         )
 
+        # Keep the checkpoint with the highest validation macro-F1.
         if macro_f1 > best_f1:
 
             best_f1 = macro_f1
@@ -191,6 +200,7 @@ def train(args):
 
             patience_counter += 1
 
+        # Stop training after the configured number of non-improving epochs.
         if patience_counter >= args.patience:
             print("Early stopping triggered.")
             break

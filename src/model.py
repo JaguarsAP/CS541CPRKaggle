@@ -1,3 +1,5 @@
+# Extract pretrained ResNet18 frame embeddings and classify complete CPR clips.
+
 
 import torch
 import torch.nn as nn
@@ -16,8 +18,10 @@ class CPRResNet18(nn.Module):
 
         weights = ResNet18_Weights.DEFAULT if pretrained else None
         self.backbone = resnet18(weights=weights)
+        # Remove the ImageNet classification layer to expose 512-dimensional features.
         self.backbone.fc = nn.Identity()
 
+        # Disable backbone parameter gradients when training only the classification head.
         if freeze_backbone:
             for param in self.backbone.parameters():
                 param.requires_grad = False

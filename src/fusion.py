@@ -1,3 +1,5 @@
+# Temporal convolutional classifier for concatenated multimodal frame features.
+
 import torch
 import torch.nn as nn
 
@@ -8,6 +10,7 @@ class FusionTemporalCNN(nn.Module):
 
         super().__init__()
 
+        # Preserve sequence length with padding while learning local motion patterns.
         self.temporal = nn.Sequential(
 
             nn.Conv1d(
@@ -39,6 +42,7 @@ class FusionTemporalCNN(nn.Module):
 
         x = self.temporal(x)
 
+        # Pool average and peak activations over time to form a fixed-size video embedding.
         mean = x.mean(dim=2)
         maximum = x.max(dim=2).values
 

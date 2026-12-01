@@ -1,3 +1,5 @@
+# Summarize completed fusion runs and compare their validation performance.
+
 import json
 from pathlib import Path
 
@@ -23,6 +25,7 @@ for model in models:
 
     path = result_dir / f"{model}.json"
 
+    # Skip experiments whose result files have not been produced.
     if not path.exists():
         print("Pending:", model)
         continue
@@ -46,6 +49,7 @@ df = pd.DataFrame(rows)
 
 if "rgb" in df["model"].values:
 
+    # Use the RGB-only experiment as the comparison baseline.
     baseline = df.loc[
         df["model"] == "rgb", "macro_f1"
     ].iloc[0]

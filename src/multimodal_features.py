@@ -1,3 +1,5 @@
+# Convert dense optical flow and pose detections into compact frame-level descriptors.
+
 import torch
 import torch.nn.functional as F
 
@@ -18,6 +20,7 @@ def flow_features(flow):
 
     features = []
 
+    # Summarize horizontal motion, vertical motion and speed in spatial regions.
     for component in [dx, dy, magnitude]:
 
         mean = F.adaptive_avg_pool2d(
@@ -28,6 +31,7 @@ def flow_features(flow):
             component**2, (4, 4)
         )
 
+        # Compute regional standard deviation from the first and second moments.
         std = torch.sqrt(
             (mean_squared - mean**2).clamp(min=0)
         )
@@ -42,6 +46,7 @@ def joint_angle(a, b, c):
     Angle ABC, normalized to [0, 1].
     """
 
+    # Form vectors from the middle joint to its two neighbors.
     u = a - b
     v = c - b
 
@@ -67,6 +72,7 @@ def pose_features(prediction, height, width):
 
     points = prediction["keypoints"]
 
+    # Use a fallback descriptor when no person is detected.
     if not prediction["detected"]:
 
         return torch.zeros(
@@ -75,6 +81,7 @@ def pose_features(prediction, height, width):
 
     scale = points.new_tensor([width, height])
 
+    # Normalize absolute joint coordinates by image dimensions.
     absolute = points / scale
 
     # Center the skeleton at the midpoint
@@ -93,6 +100,7 @@ def pose_features(prediction, height, width):
         center - hip_center
     ).norm()
 
+    # Use body geometry to scale the centered skeleton.
     body_scale = torch.maximum(
         shoulder_width, torso_length
     ).clamp(min=1.0)
@@ -101,6 +109,7 @@ def pose_features(prediction, height, width):
         (points - center) / body_scale
     ).clamp(-5, 5)
 
+    # Select joint triplets for angle-based posture features.
     angle_indices = [
         (5, 7, 9),     # Left elbow
         (6, 8, 10),    # Right elbow

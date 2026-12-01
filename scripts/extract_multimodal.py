@@ -1,3 +1,5 @@
+# Extract aligned optical flow and pose descriptors for each sampled video frame.
+
 import argparse
 import sys
 import time
@@ -29,6 +31,7 @@ WIDTH = 320
 HEIGHT = 192
 
 
+# Read adjacent frame pairs at the same sampling positions used for RGB.
 def load_sampled_pairs(path):
 
     cap = cv2.VideoCapture(str(path))
@@ -47,6 +50,7 @@ def load_sampled_pairs(path):
         if not success:
             break
 
+        # Retain each sampled frame and its immediate successor.
         if index % STRIDE in [0, 1]:
 
             frame = cv2.resize(
@@ -77,6 +81,7 @@ def load_sampled_pairs(path):
 
         k = i * STRIDE
 
+        # Repeat available frames when a clip ends before the requested sample.
         first = frames.get(k, last_sample)
         second = frames.get(k + 1, first)
 
@@ -96,6 +101,7 @@ def load_sampled_pairs(path):
     return x1, x2
 
 
+# Run both pretrained estimators in batches and collect their descriptors.
 @torch.inference_mode()
 def extract_video(
     path, flow_model, pose_model,
@@ -112,12 +118,14 @@ def extract_video(
         a = x1[start:start + batch_size].to(device)
         b = x2[start:start + batch_size].to(device)
 
+        # Estimate motion between the two adjacent frames.
         flow = flow_model(a, b)
 
         flow_parts.append(
             flow_features(flow).cpu()
         )
 
+        # Estimate body pose at the first frame of each pair.
         predictions = pose_model(a)
 
         pose_parts.append(
@@ -139,6 +147,7 @@ def extract_video(
     return flow, pose
 
 
+# Replace the destination only after writing the temporary checkpoint.
 def atomic_save(data, path):
 
     temporary = path.with_suffix(".tmp")
@@ -209,6 +218,7 @@ def main(args):
     poses = []
     completed_ids = []
 
+    # Recover cached descriptors and identifiers from an interrupted extraction.
     if progress_path.exists():
 
         saved = torch.load(
@@ -263,6 +273,7 @@ def main(args):
     start = time.perf_counter()
     initial_count = len(completed_ids)
 
+    # Continue from the first video not yet processed.
     for i in range(initial_count, len(df)):
 
         video_id = ids[i]

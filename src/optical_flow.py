@@ -1,3 +1,5 @@
+# Wrap pretrained RAFT models for inference on consecutive RGB frames.
+
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -15,6 +17,7 @@ class OpticalFlowEstimator(nn.Module):
     def __init__(self, model_name="large"):
         super().__init__()
 
+        # Select the requested pretrained RAFT variant.
         if model_name == "large":
 
             weights = Raft_Large_Weights.DEFAULT
@@ -55,6 +58,7 @@ class OpticalFlowEstimator(nn.Module):
         h, w = frame1.shape[-2:]
 
         # RAFT requires dimensions divisible by 8.
+        # Pad spatial dimensions to multiples of eight for RAFT.
         pad_h = (-h) % 8
         pad_w = (-w) % 8
 
@@ -82,6 +86,7 @@ class OpticalFlowEstimator(nn.Module):
 
         # RAFT returns successive refinements.
         # Use the final prediction.
+        # Use the final iterative flow refinement.
         flow = predictions[-1]
 
         # Remove padding to restore original dimensions.

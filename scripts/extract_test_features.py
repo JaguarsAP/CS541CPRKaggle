@@ -1,3 +1,5 @@
+# Cache RGB frame embeddings for unlabeled test videos.
+
 import argparse
 import sys
 from pathlib import Path
@@ -39,6 +41,7 @@ def main(args):
         stride=4
     )
 
+    # Iterate through test clips in dataset order.
     loader = DataLoader(
         dataset,
         batch_size=args.batch_size,
@@ -59,6 +62,7 @@ def main(args):
 
     print("Test videos:", len(dataset))
 
+    # Extract features without allocating gradients.
     with torch.inference_mode():
 
         for batch_idx, (videos, ids) in enumerate(loader):

@@ -1,3 +1,5 @@
+# Validate cached modality shapes, labels and identifiers before fusion training.
+
 import sys
 from pathlib import Path
 
@@ -17,6 +19,7 @@ sample = pd.read_csv(
 
 error_cols = sample.columns[1:].tolist()
 
+# Check all dataset partitions independently.
 for split in ["train", "val", "test"]:
 
     print(f"\n===== {split.upper()} =====")
@@ -39,6 +42,7 @@ for split in ["train", "val", "test"]:
         "pose": f"{split}_pose_features.pt"
     }
 
+    # Specify expected feature widths for each modality.
     dimensions = {
         "rgb": 512,
         "flow": 96,
@@ -60,6 +64,7 @@ for split in ["train", "val", "test"]:
 
         assert torch.isfinite(x).all()
 
+        # Check identifier alignment when the cache includes video IDs.
         if "video_ids" in data:
             assert data["video_ids"] == ids
         else:
@@ -71,6 +76,7 @@ for split in ["train", "val", "test"]:
                 "and original CSV ordering."
             )
 
+        # Compare cached targets with the labeled split CSV.
         if split != "test":
 
             expected = torch.tensor(

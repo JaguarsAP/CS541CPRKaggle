@@ -1,3 +1,5 @@
+# Generate the all-positive Kaggle baseline submission.
+
 
 from pathlib import Path
 import sys

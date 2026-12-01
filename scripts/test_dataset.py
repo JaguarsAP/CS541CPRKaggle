@@ -1,3 +1,5 @@
+# Smoke-test the dataset and batched video tensor shapes.
+
 
 import sys
 from pathlib import Path
@@ -12,6 +14,7 @@ from dataset import CPRVideoDataset
 
 train_csv = PROJECT_ROOT / "data" / "train_split.csv"
 
+# Construct a dataset using the training split.
 dataset = CPRVideoDataset(
     csv_path=train_csv,
     split="train",
@@ -28,6 +31,7 @@ print("Video shape:", video.shape)
 print("Labels shape:", labels.shape)
 print("Labels:", labels)
 
+# Check that individual examples can be collated into a batch.
 loader = DataLoader(
     dataset,
     batch_size=2,

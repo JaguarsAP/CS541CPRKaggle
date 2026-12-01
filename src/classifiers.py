@@ -1,7 +1,10 @@
+# Compare five classification heads on cached frame-level RGB embeddings.
+
 import torch
 import torch.nn as nn
 
 
+# Average frame embeddings before a single linear prediction layer.
 class LinearClassifier(nn.Module):
 
     def __init__(self, num_classes=13):
@@ -14,6 +17,7 @@ class LinearClassifier(nn.Module):
         return self.classifier(x)
 
 
+# Add nonlinear feature interactions after temporal averaging.
 class MLPClassifier(nn.Module):
 
     def __init__(self, num_classes=13):
@@ -32,6 +36,7 @@ class MLPClassifier(nn.Module):
         return self.classifier(x)
 
 
+# Retain temporal variability and peak activations as well as the mean.
 class StatisticalClassifier(nn.Module):
 
     def __init__(self, num_classes=13):
@@ -56,6 +61,7 @@ class StatisticalClassifier(nn.Module):
         return self.classifier(x)
 
 
+# Use both temporal directions to encode the complete video sequence.
 class LSTMClassifier(nn.Module):
 
     def __init__(self, num_classes=13):
@@ -83,6 +89,7 @@ class LSTMClassifier(nn.Module):
         return self.classifier(x)
 
 
+# Learn local temporal patterns using convolutions along the frame axis.
 class TemporalCNNClassifier(nn.Module):
 
     def __init__(self, num_classes=13):
@@ -110,6 +117,7 @@ class TemporalCNNClassifier(nn.Module):
 
         x = self.temporal(x)
 
+        # Combine average and peak temporal responses into a 256-dimensional vector.
         mean = x.mean(dim=2)
         maximum = x.max(dim=2).values
 
@@ -118,6 +126,7 @@ class TemporalCNNClassifier(nn.Module):
         return self.classifier(x)
 
 
+# Map experiment names to fresh classifier instances.
 def build_classifier(name):
 
     models = {

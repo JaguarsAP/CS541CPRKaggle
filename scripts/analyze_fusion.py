@@ -1,3 +1,5 @@
+# Compare per-class F1 scores across fusion experiments.
+
 from pathlib import Path
 import pandas as pd
 
@@ -16,6 +18,7 @@ models = [
 
 combined = None
 
+# Read each experiment’s class-level scores into a common comparison table.
 for model in models:
 
     df = pd.read_csv(
@@ -27,6 +30,7 @@ for model in models:
     if combined is None:
         combined = df
     else:
+        # Align results by class rather than relying on row positions.
         combined = combined.merge(
             df,
             on="class",

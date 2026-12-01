@@ -1,3 +1,5 @@
+# Load fixed-length RGB clips and their multi-label CPR targets.
+
 
 import sys
 from pathlib import Path
@@ -33,6 +35,7 @@ class CPRVideoDataset(Dataset):
         image_size=224,
         stride=4
     ):
+        # Keep video identifiers as strings to preserve their original formatting.
         self.df = pd.read_csv(csv_path, dtype={"video_id": str})
         self.split = split
         self.num_frames = num_frames
@@ -54,6 +57,7 @@ class CPRVideoDataset(Dataset):
             [0.229, 0.224, 0.225]
         ).view(1, 3, 1, 1)
 
+    # Expose the number of video examples to the DataLoader.
     def __len__(self):
         return len(self.df)
 

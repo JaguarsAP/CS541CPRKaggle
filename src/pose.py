@@ -1,3 +1,5 @@
+# Wrap pretrained Keypoint R-CNN to extract a single COCO-format person pose per frame.
+
 import torch
 import torch.nn as nn
 
@@ -7,6 +9,7 @@ from torchvision.models.detection import (
 )
 
 
+# Maintain the standard ordering of the 17 COCO joints.
 COCO_KEYPOINT_NAMES = [
     "nose",
     "left_eye",
@@ -73,12 +76,14 @@ class PoseEstimator(nn.Module):
             for frame in frames
         ]
 
+        # Run the detector on the list of individual images.
         predictions = self.model(images)
 
         results = []
 
         for prediction in predictions:
 
+            # Filter detections using the configured person and confidence criteria.
             keep = (
                 (prediction["scores"] >= self.score_threshold)
                 & (prediction["labels"] == 1)
@@ -86,6 +91,7 @@ class PoseEstimator(nn.Module):
 
             indices = torch.where(keep)[0]
 
+            # Represent missing detections explicitly for downstream feature extraction.
             if len(indices) == 0:
 
                 results.append({
@@ -103,6 +109,7 @@ class PoseEstimator(nn.Module):
                 continue
 
             # Select the highest-confidence person.
+            # Choose the highest-scoring retained detection.
             best = indices[
                 prediction["scores"][indices].argmax()
             ]

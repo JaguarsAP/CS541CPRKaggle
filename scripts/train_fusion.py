@@ -1,3 +1,5 @@
+# Train temporal CNNs on different combinations of RGB, flow and pose features.
+
 import argparse
 import json
 import sys
@@ -21,6 +23,7 @@ from src.fusion import FusionTemporalCNN
 from cpr_data import data_file, check_submission
 
 
+# Define modality combinations for the ablation experiments.
 EXPERIMENTS = {
     "rgb": ["rgb"],
     "flow": ["flow"],
@@ -32,6 +35,7 @@ EXPERIMENTS = {
 }
 
 
+# Resolve the cached feature file for a split and modality.
 def load_features(split, modality):
 
     if modality == "rgb":
@@ -64,6 +68,7 @@ def prepare_features(modalities):
         x_test = test["features"].float()
 
         # Calculate normalization using training only.
+        # Estimate normalization statistics from training features only.
         mean = x_train.mean(
             dim=(0, 1), keepdim=True
         )
@@ -91,6 +96,7 @@ def prepare_features(modalities):
             "std": std
         }
 
+    # Concatenate modalities along the feature axis, retaining frame order.
     train_x = torch.cat(train_parts, dim=-1)
     val_x = torch.cat(val_parts, dim=-1)
     test_x = torch.cat(test_parts, dim=-1)
@@ -113,6 +119,7 @@ def prepare_features(modalities):
     )
 
 
+# Return independent class probabilities in input order.
 @torch.inference_mode()
 def predict(model, features, device):
 
@@ -181,6 +188,7 @@ def main(args):
         input_dim=train_x.shape[-1]
     ).to(device)
 
+    # Compute class-specific weights to account for label imbalance.
     positives = train_y.sum(dim=0)
     negatives = len(train_y) - positives
 
@@ -221,6 +229,7 @@ def main(args):
 
     history = []
 
+    # Alternate optimization on training batches and validation evaluation.
     for epoch in range(1, args.epochs + 1):
 
         model.train()
@@ -280,6 +289,7 @@ def main(args):
             probabilities >= 0.5
         ).astype(np.int32)
 
+        # Select models using equally weighted class-level F1 scores.
         macro_f1 = f1_score(
             val_y.numpy(),
             predictions,
@@ -302,6 +312,7 @@ def main(args):
             flush=True
         )
 
+        # Save the best validation checkpoint and its normalization statistics.
         if macro_f1 > best_f1:
 
             best_f1 = float(macro_f1)
@@ -321,6 +332,7 @@ def main(args):
         else:
             stale_epochs += 1
 
+        # Stop after the configured patience without improvement.
         if stale_epochs >= args.patience:
 
             print("Early stopping.")
@@ -355,6 +367,7 @@ def main(args):
         "test", "rgb"
     )["video_ids"]
 
+    # Verify prediction order matches the Kaggle submission template.
     assert test_ids == sample["video_id"].tolist()
 
     assert test_probs.shape == (len(sample), 13)
@@ -376,6 +389,7 @@ def main(args):
 
     threshold_results = []
 
+    # Export candidate submissions at several probability cutoffs.
     for threshold in [
         0.50, 0.35, 0.25, 0.15, 0.10, 0.05
     ]:
